@@ -1,6 +1,7 @@
 const userModel = require("../models/user.model");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const tokenBlacklistModel = require("../models/blacklist.model");
 
 
 /**
@@ -132,7 +133,80 @@ async function loginUserController(req, res) {
     });
 }
 
+
+
+/**
+ * Logs out the authenticated user.
+ *
+ * Retrieves the JWT token from the request cookies, stores the token
+ * in the blacklist collection (if present) to prevent further use,
+ * clears the authentication cookie, and returns a success response.
+ *
+ * @async
+ * @function logoutUserController
+ * @param {import("express").Request} req - Express request object containing the authentication cookie.
+ * @param {import("express").Response} res - Express response object used to send the API response.
+ * @returns {Promise<void>}
+ *
+ * @response {200} User logged out successfully.
+ *
+ * @access Public
+ */
+
+async function logoutUserController(req, res) {
+
+    const token = req.cookies.token;
+
+    if (token) {
+        await tokenBlacklistModel.create({ token });
+    }
+
+    res.clearCookie("token");
+
+    res.status(200).json({
+        message: "User logged out successfully"
+    });
+}
+
+
+/**
+ * Get the authenticated user's profile.
+ *
+ * Retrieves the currently authenticated user's information from the database
+ * using the user ID attached to the request by the authentication middleware
+ * and returns the user's basic profile details.
+ *
+ * @async
+ * @function getMeController
+ * @param {import("express").Request} req - Express request object containing the authenticated user's payload in `req.user`.
+ * @param {import("express").Response} res - Express response object used to send the API response.
+ * @returns {Promise<void>}
+ *
+ * @response {200} User details fetched successfully.
+ *
+ * @access Private
+ */
+
+async function getMeController(req, res) {
+
+    const user = await userModel.findById(req.user.id);
+
+    res.status(200).json({
+        message: "User detail fetched successfully",
+        user: {
+            id: user._id,
+            username: user.username,
+            email: user.email
+        }
+    })
+}
+
+
+
 module.exports = {
     registerUserController,
-    loginUserController
+    loginUserController,
+    logoutUserController,
+    getMeController
+
 };

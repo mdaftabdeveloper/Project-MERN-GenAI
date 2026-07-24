@@ -2,6 +2,8 @@ const { Router } = require("express");
 
 const authRouter = Router();
 const authController = require("../controllers/auth.controller");
+const authMiddleware = require("../middlewares/auth.middleware");
+
 
 /**
  * @route   POST /api/auth/register  (Route path depends on how you mount your router)
@@ -25,7 +27,7 @@ authRouter.post("/register", authController.registerUserController);
 
 
 /**
- * @route   POST /api/login
+ * @route   POST /api/auth/login
  * @desc    Authenticate user and log in (issues JWT token in cookie)
  * @access  Public
  * 
@@ -41,10 +43,29 @@ authRouter.post("/register", authController.registerUserController);
  * - **500 Internal Server Error**: Database connection or server issue.
  */
 
-authRouter.post("/api/login", authController.loginUserController);
+authRouter.post("/login", authController.loginUserController);
+
+/**
+ * @route GET /api/auth/logout
+ * @description Logout the authenticated user by blacklisting the current JWT token
+ * and clearing the authentication cookie.
+ * @access Public
+ */
+authRouter.get("/logout", authController.logoutUserController);
 
 
-
-
+/**
+ * Get the authenticated user's profile.
+ *
+ * This route is protected by the authentication middleware.
+ * It verifies the user's JWT token, retrieves the user's
+ * profile information from the database, and returns the
+ * user's basic details.
+ *
+ * @route GET /api/auth/get-me
+ * @middleware authUser
+ * @access Private
+ */
+authRouter.get("/get-me", authMiddleware.authUser, authController.getMeController);
 
 module.exports = authRouter;
